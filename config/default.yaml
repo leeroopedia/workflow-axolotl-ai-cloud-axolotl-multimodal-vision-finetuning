@@ -1,0 +1,69 @@
+# Multimodal Vision Finetuning - Default Configuration
+#
+# This config fine-tunes Llama 3.2 Vision 11B on a visual instruction dataset
+# using LoRA adapters. Adjust base_model and dataset paths for your use case.
+
+# Model
+base_model: meta-llama/Llama-3.2-11B-Vision-Instruct
+trust_remote_code: false
+
+# Processor (required for multimodal models)
+processor_type: AutoProcessor
+
+# Chat template
+chat_template: llama3_2_vision
+
+# Attention implementation
+# Use SDPA for Llama Vision (Flash Attention 2 may not support cross-attention)
+sdp_attention: true
+
+# Dataset
+datasets:
+  - path: HuggingFaceH4/llava-instruct-mix-vsft
+    type: chat_template
+    split: train[:1%]
+
+# Multimodal-specific (required)
+skip_prepare_dataset: true
+remove_unused_columns: false
+sample_packing: false
+
+# LoRA adapter configuration
+adapter: lora
+lora_r: 32
+lora_alpha: 16
+lora_dropout: 0.05
+# Target language model layers (regex pattern for precise targeting)
+# This targets attention and MLP layers in the language model and cross-attention
+lora_target_modules: 'model.language_model.layers.[\d]+.(mlp|cross_attn|self_attn).(up|down|gate|q|k|v|o)_proj'
+
+# Training parameters
+num_epochs: 1
+micro_batch_size: 1
+gradient_accumulation_steps: 4
+learning_rate: 2.0e-5
+optimizer: adamw_torch
+lr_scheduler: cosine
+warmup_ratio: 0.1
+weight_decay: 0.0
+max_grad_norm: 1.0
+
+# Sequence length
+sequence_len: 8192
+
+# Memory optimization
+gradient_checkpointing: true
+bf16: true
+tf32: true
+
+# Output
+output_dir: ./outputs/llama-vision-lora
+
+# Logging
+logging_steps: 10
+save_strategy: steps
+save_steps: 500
+save_total_limit: 3
+
+# Evaluation
+val_set_size: 0
